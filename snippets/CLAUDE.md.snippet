@@ -1,0 +1,30 @@
+<!--
+  Claude Code Survival Kit — guardrail snippet
+  Paste this at the bottom of your project's CLAUDE.md.
+  Source: https://github.com/cemdenizexe/claude-code-survival-kit
+-->
+
+## Claude Code Survival Rules (read every session)
+
+These prevent recurring, token-wasting mistakes. Follow them unless the project explicitly overrides.
+
+### Shell & commands
+
+- **One command per call.** Never chain with `&&`. Compound commands like `cd path && git commit` trigger Claude Code's bare-repository protection and can kill the session. Run each step as its own call.
+- **No heredoc commit messages.** `git commit -m "$(cat <<EOF ... EOF)"` is a compound command and hits the same gate. Use a single-line message: `git commit -m "type: short summary"`.
+- **Prefer forward slashes in paths everywhere** (`src/lib/db`), even on Windows. Backslashes get mangled when bash passes them to other tools.
+
+### Searching files (cross-platform)
+
+- **Do not use `findstr`** for file searches in a bash environment. `findstr` is a Windows CMD tool; under bash, backslash paths like `src\components\` collapse to `srccomponents`, and `/R` regex paths fail with `FINDSTR: Cannot open R:/`.
+- **Use `grep` instead**, with forward slashes: `grep -rE "pattern" src/components`
+- **Append `|| echo "clean"`** so a no-match (grep exit code 1) isn't read as a command failure: `grep -rE "TODO|FIXME" src || echo "clean"`
+
+### Environment gotchas
+
+- **`CLAUDECODE=1` lingers** in terminals spawned from a Claude Code session. Launching another `claude` from such a terminal throws *"cannot be launched inside another Claude Code session"*. Fix: open a fresh standalone terminal, or clear the variable first (`unset CLAUDECODE` on bash, `Remove-Item Env:CLAUDECODE` on PowerShell).
+- **Memory is file-based, not automatic.** Claude Code forgets everything between sessions. If a lesson isn't written into a file it reads each session (like this one), it will be repeated. When you discover a new recurring mistake, add it here.
+
+### When a command fails
+
+- **Read the error before retrying.** If the same command failed once for an environment reason (wrong tool, wrong shell, path format), retrying unchanged wastes tokens and will fail again. Change the approach, don't repeat it.
